@@ -1,0 +1,56 @@
+#!/bin/sh
+
+# When I'm in a git checkout, I often want to rename a file, update git and
+# update the MANIFEST right away.
+
+# Usage:
+#
+#   $> rename-git-file <OLDNAME> <NEWNAME>
+#
+
+# Don't let me use uninit vars, and any error is a problem
+set -u
+set -e
+# Print expanded commands
+set -x
+
+if [ ! -d ./.git ]; then
+    echo "FAILED:  this is not a git checkout"
+    exit 1
+fi
+
+if [ "$#" -lt 2 ]; then
+    echo "FAILED:  need old and new filenames as arguments"
+fi
+
+OLDFILE=$1
+NEWFILE=$2
+
+if [ ! -f ./Makefile ]; then
+    echo "FAILED: need to have already created Makefile; run 'perl Makefile.PL'"
+fi
+
+if [ ! -f $OLDFILE ]; then
+    echo "FAILED: file $OLDFILE to be renamed not found"
+fi
+
+mv -v $OLDFILE $NEWFILE
+
+if [ ! -f $NEWFILE ]; then
+    echo "FAILED: file $NEWFILE not found"
+fi
+
+git rm $OLDFILE
+git add $NEWFILE
+
+if [ ! -f MANIFEST ]; then
+    echo "MANIFEST not found; committing change"
+else 
+    rm MANIFEST
+    make manifest
+    git add MANIFEST
+fi
+
+git commit -m "Moved $OLDFILE to $NEWFILE";
+exit 0
+
